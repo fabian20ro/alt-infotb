@@ -1061,4 +1061,4 @@ Each entry should follow this structure:
 ## 2026-12-08 — Restore clean install for Pages and catalog CI
 
 - Reproduced `npm ci` ERESOLVE on main `33b2de0` before editing. Kit 3.4.0 conflicts with adapter-static 3.0.11 and the existing PWA/TypeScript stack. Pin Kit 2.70.4 and regenerate its lock entries. A clean install, four type checks, 1,277 unit tests and the static PWA build pass. The existing CI install remains the regression check.
-- The pin is a temporary compatibility fix. The current npm audit still reports advisories against Kit 2 and other packages. Kit 3 requires a coordinated adapter, PWA, TypeScript and cookie-override migration.
+- The pin is a temporary compatibility fix. The current npm audit still reports advisories against Kit 2 and other packages. Pages serves static, prerendered output with SSR disabled, and the application does not use Kit remote functions or enhanced forms. These Kit advisory paths are absent from the Pages runtime. Kit 3 requires a coordinated adapter, PWA, TypeScript and cookie-override migration.
