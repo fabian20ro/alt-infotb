@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CollectionError, sha256, type TopologySnapshot } from './catalog-collection.ts';
 import { auditStationMembership, formatMembershipAuditMarkdown, type AuditCatalog } from './station-membership-audit.ts';
+import { membershipExitCode } from './catalog-outcome.ts';
 
 function varint(value: number): number[] {
 	const result: number[] = [];
@@ -39,6 +40,19 @@ function snapshot(stopIds: number[], status: 'complete' | 'inconclusive' = 'comp
 const station = (id: number, lines = ['BUS:N109']) => ({ id, name: `Stop ${id}`, lines });
 
 describe('auditStationMembership', () => {
+	it('reports upstream gaps only in observation mode and fails on empty registered stops', async () => {
+		const topology = snapshot([6207]);
+		const catalog = { stations: [station(6207), station(5928, [])] };
+		const empty = new CollectionError('empty', 'Empty HTTP 200 response');
+		const report = await auditStationMembership(collector({
+			5928: empty, 6207: response('Stop', [{ id: 907, name: '429', type: 'BUS' }])
+		}), catalog, topology);
+		expect(report.status).toBe('inconclusive');
+		expect(membershipExitCode(report, topology, true)).toBe(0);
+		expect(membershipExitCode(report, topology, false)).toBe(2);
+		const outage = await auditStationMembership(collector({ 5928: empty, 6207: empty }), catalog, topology);
+		expect(membershipExitCode(outage, topology, true)).toBe(2);
+	});
 	it('audits every known stop sequentially, not a sample', async () => {
 		const stops = Array.from({ length: 125 }, (_, index) => station(index + 1));
 		const transport = collector(Object.fromEntries(stops.map((stop) => [stop.id, response()])));

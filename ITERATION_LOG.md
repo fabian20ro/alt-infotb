@@ -1057,3 +1057,13 @@ Each entry should follow this structure:
 - Final local verification:1277 root tests/36suites;64 tooling tests;38 paired browser parity cases;6 storage browser tests plus targeted extended446 scenario; root/tools/catalog/SW/shared typechecks, productionbuild and actionlint pass. Clean tools-only checkout builds without rootdependencies. Independent standards/spec reviews found no actionable defects.
 - Physical Pixel6a Chrome156: existingpackage reused, persistencegranted; light/dark66(36stops),N109(55,3Isovolta),446(106) allpass; nativeSportului tap, realpan/pinch;848ms constructor-to-ready;184gestureframes,p9516.9ms,max17.8ms,nolongtasks. Heap42.1MB is JSonly. Serveroff + Chrome force-stop/restart retains samegeneration/shell, allthree lines,zeroerrors/observedexternalrequests. Outsidepackage correctlyhaszerofeatures; explicitcoverageUX remainsstep5. Brave deferred byuser.
 - Browser discoveries fixed: Marker inlineopacity requires setOpacity; constructor failure must restore callerDOM and closelease after reportingfailure. Physical sampling must wait animation+marker debounce; movingfalse alone can precede animationstart. Step5plan updated for appcoordinator, offlineUI/SW, coverage/errors, migration and Brave gates; no production/cloudactivation.
+
+## 2026-12-08 — Restore clean install for Pages and catalog CI
+
+- Reproduced `npm ci` ERESOLVE on main `33b2de0` before editing. Kit 3.4.0 conflicts with adapter-static 3.0.11 and the existing PWA/TypeScript stack. Pin Kit 2.70.4 and regenerate its lock entries. A clean install, four type checks, 1,277 unit tests and the static PWA build pass. The existing CI install remains the regression check.
+- The pin is a temporary compatibility fix. The current npm audit still reports advisories against Kit 2 and other packages. Pages serves static, prerendered output with SSR disabled, and the application does not use Kit remote functions or enhanced forms. These Kit advisory paths are absent from the Pages runtime. Kit 3 requires a coordinated adapter, PWA, TypeScript and cookie-override migration.
+
+## 2026-12-13 — Catalog observation and publication
+
+- Replayed job 151166731908. All 4,003 API IDs requested, 14 empty GTFS-only stops and unlisted services 907/909 at 6207. Preserve inconclusive evidence, warn on these upstream gaps during observation and fail closed for publication.
+- Candidate changed N109 membership at Isovolta 6165. Verify the served platforms against the candidate in unit and browser tests. Reproduced the previous assertion failure and ran the suite against the downloaded candidate.
