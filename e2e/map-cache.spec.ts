@@ -97,12 +97,7 @@ test('production manifest and scope install; cached tiles avoid another worker f
 	await context.setOffline(true);
 	expect((await fetchTile(page, url)).status).toBe(200);
 	expect((await fetchTile(page, tileUrl(801))).status).not.toBe(200);
-	// Chromium can cancel the first navigation and immediately issue another.
-	// Check the resulting document, not the lifecycle of the first request.
-	const previousOrigin = await page.evaluate(() => performance.timeOrigin);
-	await page.evaluate(() => location.reload());
-	await page.waitForFunction((previous) => performance.timeOrigin !== previous &&
-		(performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload', previousOrigin);
+	await page.reload();
 	await expect(page.locator('.station-marker').first()).toBeVisible();
 	await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
 	// Cold offline navigation must work without any state in the original tab.
