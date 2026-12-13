@@ -1,5 +1,7 @@
 # Lessons Learned
 
+**2026-12-14 — Vehicle headings:** Each selected direction has its own origin-to-terminal path. Project onto that path, not the combined overlay. A single GPS sample cannot resolve overlapping opposite legs. Rotate the decorative child only; map engines own the marker transform.
+
 **2026-12-13 — Kit 3 and PWA:** Inspect built HTML for duplicate service worker registration. The layout registers the classic PWA worker; Kit's automatic module registration competes for the same scope and interrupts reloads.
 
 **2026-12-13 — Catalog publication:** With a required build on main, validate the exact generated commit on a temporary ref via workflow_dispatch. A GITHUB_TOKEN push alone won't schedule that build.
