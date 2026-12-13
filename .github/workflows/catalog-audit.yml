@@ -14,6 +14,10 @@ on:
         description: Publish a validated change (also requires STB_CATALOG_PUBLISH_ENABLED)
         type: boolean
         default: false
+      validate_only:
+        description: Run full publication checks with independent confirmation, never publish
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,15 +45,17 @@ jobs:
         env:
           REQUEST_FULL: ${{ inputs.full }}
           REQUEST_PUBLISH: ${{ inputs.publish }}
+          VALIDATE_ONLY: ${{ inputs.validate_only }}
           PUBLISH_ENABLED: ${{ vars.STB_CATALOG_PUBLISH_ENABLED }}
         run: |
           full=false
           if [[ "$REQUEST_FULL" == true || "$(date -u +%u)" == 7 || "$PUBLISH_ENABLED" == true ]]; then full=true; fi
           publish=false
           if [[ "$PUBLISH_ENABLED" == true && ( "$GITHUB_EVENT_NAME" == schedule || "$REQUEST_PUBLISH" == true ) ]]; then publish=true; fi
+          if [[ "$VALIDATE_ONLY" == true ]]; then full=true; publish=false; fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
-          if [[ "$publish" == false ]]; then echo "STB_OBSERVE_ONLY=true" >> "$GITHUB_ENV"; fi
+          if [[ "$publish" == false && "$VALIDATE_ONLY" != true ]]; then echo "STB_OBSERVE_ONLY=true" >> "$GITHUB_ENV"; fi
           mkdir -p data/catalog-audit
       - name: Restore durable service history
         id: history
@@ -99,12 +105,13 @@ jobs:
           echo 'Observation retained; collection/audit/discovery is inconclusive. Published catalog is unchanged.'
           exit 1
       - name: Confirm source independently before publication
-        if: steps.mode.outputs.publish == 'true'
+        if: steps.mode.outputs.publish == 'true' || inputs.validate_only
         run: |
           npm run stations:collect -- --output data/catalog-audit/confirmation.json --cache data/confirmation-cache --budget-ms 1800000
           npm run stations:verify -- --snapshot data/catalog-audit/topology.json --catalog data/catalog-audit/candidate.json \
             --previous catalog/stb-topology.json --confirmation data/catalog-audit/confirmation.json \
-            --audit data/catalog-audit/membership-audit.json --publish-check --output data/catalog-audit/publication-check.json
+            --audit data/catalog-audit/membership-audit.json --discovery data/catalog-audit/service-discovery.json \
+            --publish-check --output data/catalog-audit/publication-check.json
       - name: Verify candidate as the bundled application catalog
         run: |
           cp data/catalog-audit/topology.json catalog/stb-topology.json
@@ -117,7 +124,7 @@ jobs:
           npm test
           npm run build
       - name: Verify browser selection and map interactions
-        if: steps.mode.outputs.publish == 'true'
+        if: steps.mode.outputs.publish == 'true' || inputs.validate_only
         run: |
           npx playwright install --with-deps chromium webkit
           npm run test:e2e:map

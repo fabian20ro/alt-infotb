@@ -1,4 +1,4 @@
-import { membershipExitCode } from './catalog-outcome.ts';
+import { membershipExitCode, reviewedGaps } from './catalog-outcome.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { collectorOptions, option } from './catalog-cli.ts';
@@ -20,7 +20,10 @@ await mkdir(outputDirectory, { recursive: true });
 await writeJsonAtomic(join(outputDirectory, 'membership-audit.json'), report);
 await writeFile(join(outputDirectory, 'membership-audit.md'), formatMembershipAuditMarkdown(report));
 console.log(`${report.status}: ${report.coverage.verified}/${report.coverage.knownApiStops} API stops verified; ${report.discrepancies.length} discrepancies. Reports: ${outputDirectory}`);
-process.exitCode = membershipExitCode(report, snapshot, process.env.STB_OBSERVE_ONLY === 'true');
-if (report.status !== 'conform' && process.exitCode === 0) {
+process.exitCode = membershipExitCode(report, snapshot, process.env.STB_OBSERVE_ONLY === 'true', catalog);
+const gaps = snapshot && reviewedGaps(report, snapshot, catalog);
+if (gaps) {
+	console.warn(`::warning::Reviewed gaps: GTFS-only [${[...gaps.empty]}]; Chitila observations [${[...gaps.extras]}]. Still unverified; publication requires final validation.`);
+} else if (report.status !== 'conform' && process.exitCode === 0) {
 	console.warn(`::warning::Audit inconclusive. ${report.coverage.unverified} unverified stops, ${report.discrepancies.length} discrepancies. See membership-audit.md. Publication blocked.`);
 }

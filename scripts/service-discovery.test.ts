@@ -71,6 +71,18 @@ function setup(replace?: (path: string) => Uint8Array | undefined) {
 const run = ({ collector, snapshot, audit }: ReturnType<typeof setup>, options = {}) => discoverObservedServices(collector, snapshot, audit, { catalogHash: HASH, ...options });
 
 describe('bounded positive service discovery', () => {
+ it('only accepts reviewed Chitila IDs with three distinct empty lookups at that stop', async () => {
+  const state = setup(path => path.startsWith('/lines/909') ? new Uint8Array() : undefined);
+  state.audit.stops[0].apiStopId = 6207;
+  state.audit.stops[0].lines = [{ ...regional, directionId: 1 }];
+  state.audit.evidence[0].path = '/lines/stop?stop_id=6207';
+  const report = await run(state);
+  expect(report.services[0].status).toBe('unresolved');
+  expect(discoveryExitCode(report, false, new Set([909]))).toBe(0);
+  expect(discoveryExitCode(report, false, new Set([907]))).toBe(2);
+  report.services[0].issues[1] = report.services[0].issues[0];
+  expect(discoveryExitCode(report, false, new Set([909]))).toBe(2);
+ });
  it('closes a service → regional stop → second service chain, once per identity, without changing catalog inputs', async () => {
   const state = setup();
   const before = JSON.stringify([state.snapshot, state.audit]);
