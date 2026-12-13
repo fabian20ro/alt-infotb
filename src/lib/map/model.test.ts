@@ -29,16 +29,16 @@ describe('renderer-independent transit scene', () => {
 		}
 	});
 
-	it('keeps all three Isovolta platforms for N109 above the background density cap', () => {
+	it('keeps exactly the Isovolta platforms served by N109 above the background density cap', () => {
 		const scene = createMapScene({ ...input(), route: {
 			key: '6084:199:0', lineId: 199, lineName: 'N109', vehicleType: 'BUS', primary: null, opposite: null
 		} });
 		const visible = visibleStations(scene, city);
 		expect(scene.allStations.length).toBeGreaterThan(100);
-		for (const id of [6084, 6165, 7267]) {
-			expect(scene.routeStationIds.has(id)).toBe(true);
-			expect(visible.find(station => station.id === id)?.name).toBe('Isovolta');
-		}
+		const platforms = scene.allStations.filter(station => station.name === 'Isovolta');
+		const served = platforms.filter(station => station.lineIds?.includes(199));
+		expect(served.length).toBeGreaterThan(0);
+		expect(new Set(visible.filter(station => station.name === 'Isovolta'))).toEqual(new Set(served));
 		expect(visible.some(station => !scene.routeStationIds.has(station.id))).toBe(false);
 	});
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CollectionError, sha256, type Collector, type TopologySnapshot } from './catalog-collection.ts';
 import { discoverObservedServices } from './service-discovery.ts';
+import { discoveryExitCode } from './catalog-outcome.ts';
 import type { MembershipAuditReport } from './station-membership-audit.ts';
 import type { StbLine, StbStop } from '../src/lib/api/topology.ts';
 
@@ -87,6 +88,12 @@ describe('bounded positive service discovery', () => {
   expect(JSON.stringify([state.snapshot, state.audit])).toBe(before);
   expect(report.evidence).toHaveLength(paths.length);
  });
+ it('retains unresolved services when STB exposes no detail in observation mode', async () => {
+  const report = await run(setup(path => path.startsWith('/lines/1036') ? new Uint8Array() : undefined));
+  expect(report.status).toBe('inconclusive');
+  expect(discoveryExitCode(report, true)).toBe(0);
+  expect(discoveryExitCode(report, false)).toBe(2);
+ });
  it.each(['all', '0', '1'])('keeps no partial topology or new stops after empty %s response', async direction => {
   const target = `/lines/1036${direction === 'all' ? '' : `/direction/${direction}`}?lang=ro`;
   const state = setup(path => path === target ? new Uint8Array() : undefined);
@@ -94,6 +101,8 @@ describe('bounded positive service discovery', () => {
   expect(report.status).toBe('inconclusive');
   expect(report.services[0].topology).toBeUndefined();
   expect(report.services[0].issues).toContainEqual(expect.objectContaining({ code: 'empty', path: target }));
+  expect(discoveryExitCode(report, true)).toBe(2); // partial detail is still a failure
+  expect(discoveryExitCode(report, false)).toBe(2);
   expect(report.stops).toEqual([]);
  });
  it.each([
