@@ -63,6 +63,10 @@ export default defineConfig(({ mode }) => {
 			withPwa({
 				adapter: adapter(),
 				alias: { '$lib': 'src/lib' },
+				// The layout owns registration. Kit's module worker would replace
+				// the classic PWA worker at the same scope on every page load.
+				serviceWorker: { register: false },
+				files: { serviceWorker: 'src/kit-service-worker' },
 				paths: { base: process.argv.includes('dev') ? '' : '/alt-infotb' }
 			}, {
 				registerType: 'autoUpdate',

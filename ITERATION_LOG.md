@@ -1073,3 +1073,4 @@ Each entry should follow this structure:
 - Started full observation 49167208813 with publication disabled. Isolated PR and catalog validation concurrency from Pages. Catalog publication now checks the candidate SHA before a fast-forward push.
 - Migrated Kit, static adapter, TypeScript and PWA builder together. Clean install, zero root npm audit findings, type checks, 1,279 unit tests. Selection regression passed 12 times across desktop/Android and both renderers.
 - Chromium aborted same-tab offline reload twice. Check cold startup in a new tab including the actual navigation response and visible tiles.
+- Found Kit's automatic module registration alongside the layout registration. Disabled automatic discovery and registration; restored the original strict page.reload() assertion alongside cold startup.
