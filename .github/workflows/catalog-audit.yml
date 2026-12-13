@@ -135,6 +135,22 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add catalog/stb-topology.json catalog/gtfs-fallback.json src/lib/stations/stations.json
           git commit -m 'chore(data): publish validated STB station catalog'
+          # Required build must belong to this exact commit before main advances.
+          sha=$(git rev-parse HEAD)
+          branch="catalog-validation/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "HEAD:refs/heads/$branch"
+          trap 'git push --force-with-lease="refs/heads/$branch:$sha" origin ":refs/heads/$branch" || echo "::warning::Could not remove validation branch"' EXIT
+          gh workflow run deploy.yml --ref "$branch"
+          for attempt in {1..80}; do
+            sleep 15
+            conclusion=$(gh run list --workflow deploy.yml --branch "$branch" --commit "$sha" \
+              --event workflow_dispatch --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+            if [[ -n "$conclusion" ]]; then break; fi
+          done
+          if [[ "$conclusion" != success ]]; then
+            echo "::error::Catalog build ${conclusion:-timed out}; leaving main unchanged"
+            exit 1
+          fi
           git push origin HEAD:main
           # GITHUB_TOKEN pushes do not trigger push workflows. Deploy tests/builds
           # the committed catalog again and uploads exactly that tested artifact.

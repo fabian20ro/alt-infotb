@@ -34,16 +34,27 @@ for(const engine of ['leaflet','maplibre'])test.describe(engine,()=>{
 	test('accessible station selection survives theme and catalog refresh; actual touch targets remain visible',async({page,isMobile})=>{
 		await open(page,engine);
 		if(engine==='maplibre'){await expect(page.getByTestId('tile-status')).not.toBeVisible();const retina=await page.evaluate(()=>devicePixelRatio>1);expect(tileRequests.get(page)!.length).toBeGreaterThan(0);expect(tileRequests.get(page)!.every(url=>url.includes('@2x')===retina)).toBe(true);}
-		for(const name of ['Stația A','Stația B','Stația A']) {
-			const target=station(page,name);await expect(target).toBeVisible();
-			if(isMobile){const box=(await target.boundingBox())!,point={x:box.x+box.width/2,y:box.y+box.height/2};
-				expect(await target.evaluate((element,p)=>element.contains(document.elementFromPoint(p.x,p.y)),point)).toBe(true);await page.touchscreen.tap(point.x,point.y);}
-			else {await target.focus();await target.press(name==='Stația B'?'Space':'Enter');}
+		const selections = page.getByLabel('Selected station IDs');
+		for (const [name, expected] of [['Stația A', '1'], ['Stația B', '1,2'], ['Stația A', '1,2,1']]) {
+			const target = station(page, name);
+			await expect(target).toBeVisible();
+			if (isMobile) {
+				expect(await target.evaluate(element => {
+					const { left, top, width, height } = element.getBoundingClientRect();
+					return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+				})).toBe(true);
+				await target.tap();
+			} else {
+				await target.focus();
+				await target.press(name === 'Stația B' ? 'Space' : 'Enter');
+			}
+			// Selection can replace a Leaflet icon. Wait for the rendered state before the next tap.
+			await expect(selections).toHaveText(expected);
+			await expect(target).toHaveClass(/\bstation-marker-selected\b/);
 		}
-		await expect(page.getByLabel('Selected station IDs')).toHaveText('1,2,1');
 		await page.getByRole('button',{name:'Theme',exact:true}).click();await page.getByRole('button',{name:'Poll snapshot'}).click();
 		await station(page,'Stația B').focus();await station(page,'Stația B').press('Enter');
-		await expect(page.getByLabel('Selected station IDs')).toHaveText('1,2,1,2');
+		await expect(selections).toHaveText('1,2,1,2');
 	});
 	test('route membership in both directions remains visible above density cap in both themes',async({page})=>{
 		await open(page,engine);await page.getByRole('button',{name:'Line 66 synthetic'}).click();

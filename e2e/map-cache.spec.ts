@@ -100,7 +100,14 @@ test('production manifest and scope install; cached tiles avoid another worker f
 	await page.reload();
 	await expect(page.locator('.station-marker').first()).toBeVisible();
 	await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
-	expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+	// Cold offline navigation must work without any state in the original tab.
+	await page.close();
+	const offline = await context.newPage();
+	const shell = await offline.goto(APP_PATH);
+	expect(shell?.fromServiceWorker()).toBe(true);
+	await expect(offline.locator('.station-marker').first()).toBeVisible();
+	await expect(offline.locator('.leaflet-tile-loaded').first()).toBeVisible();
+	expect(await offline.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 	expect(network.outgoing.filter((request) => request === url)).toHaveLength(1);
 });
 
