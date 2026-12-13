@@ -1,5 +1,5 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import { SvelteKitPWA } from '@vite-pwa/sveltekit';
+import { withPwa } from '@vite-pwa/sveltekit';
+import adapter from '@sveltejs/adapter-static';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import { createHandler } from './shared-api/src/index.js';
@@ -60,14 +60,15 @@ export default defineConfig(({ mode }) => {
 		server: mode === 'test' ? { fs: { allow: ['./e2e'] } } : undefined,
 		plugins: [
 			stbProxy(appId, appKey),
-			sveltekit(),
-			SvelteKitPWA({
+			withPwa({
+				adapter: adapter(),
+				alias: { '$lib': 'src/lib' },
+				paths: { base: process.argv.includes('dev') ? '' : '/alt-infotb' }
+			}, {
 				registerType: 'autoUpdate',
-				strategies: 'injectManifest',
-				srcDir: 'src',
-				filename: 'service-worker.ts',
+				strategies: 'buildSW',
 				injectRegister: null,
-				injectManifest: { globPatterns: [] },
+				buildSW: { swSrc: 'src/service-worker.ts', globPatterns: [] },
 				manifest: {
 					name: 'Alt InfoTB',
 					short_name: 'AltInfoTB',

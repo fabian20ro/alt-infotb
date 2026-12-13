@@ -1,5 +1,7 @@
 # Lessons Learned
 
+**2026-12-13 — Catalog publication:** With a required build on main, validate the exact generated commit on a temporary ref via workflow_dispatch. A GITHUB_TOKEN push alone won't schedule that build.
+
 > This file is maintained by AI agents working on this project.
 > It captures validated, reusable insights discovered during development.
 > **Read this file at the start of every task. Update it at the end of every iteration.**

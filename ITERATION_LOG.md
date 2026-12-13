@@ -1067,3 +1067,9 @@ Each entry should follow this structure:
 
 - Replayed job 151166731908. All 4,003 API IDs requested, 14 empty GTFS-only stops and unlisted services 907/909 at 6207. Preserve inconclusive evidence, warn on these upstream gaps during observation and fail closed for publication.
 - Candidate changed N109 membership at Isovolta 6165. Verify the served platforms against the candidate in unit and browser tests. Reproduced the previous assertion failure and ran the suite against the downloaded candidate.
+
+## 2026-12-13 — Post-merge validation and Kit 3
+
+- Started full observation 49167208813 with publication disabled. Isolated PR and catalog validation concurrency from Pages. Catalog publication now checks the candidate SHA before a fast-forward push.
+- Migrated Kit, static adapter, TypeScript and PWA builder together. Clean install, zero root npm audit findings, type checks, 1,279 unit tests. Selection regression passed 12 times across desktop/Android and both renderers.
+- Chromium aborted same-tab offline reload twice. Check cold startup in a new tab including the actual navigation response and visible tiles.
