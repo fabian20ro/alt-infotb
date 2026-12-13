@@ -2,6 +2,9 @@ import { withPwa } from '@vite-pwa/sveltekit';
 import adapter from '@sveltejs/adapter-static';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { resolve, sep } from 'node:path';
 import { createHandler } from './shared-api/src/index.js';
 
 /** Adapt Node HTTP to the shared proxy contract; policy/auth live in one place. */
@@ -43,6 +46,9 @@ function stbProxy(appId: string | undefined, appKey: string | undefined): Plugin
 }
 
 export default defineConfig(({ mode }) => {
+	const offlinePreview = mode === 'offline-preview';
+	const shellVersion = process.env.OFFLINE_SHELL_VERSION ?? String(Date.now());
+	const define = { __OFFLINE_SHELL_VERSION__: JSON.stringify(offlinePreview ? shellVersion : '') };
 	const env = loadEnv(mode, process.cwd(), 'STB_');
 	const appId = env.STB_APP_ID;
 	const appKey = env.STB_APP_KEY;
@@ -56,22 +62,50 @@ export default defineConfig(({ mode }) => {
 	}
 
 	return {
+		define,
 		// Component browser fixtures are development-only; never part of the deployed routes.
 		server: mode === 'test' ? { fs: { allow: ['./e2e'] } } : undefined,
 		plugins: [
+			{
+				name: 'offline-preview-config',
+				resolveId(id) { if (id === 'virtual:offline-preview-config') return '\0offline-preview-config'; },
+				load(id) {
+					if (id !== '\0offline-preview-config') return;
+					if (!offlinePreview) return 'export default null';
+					const config = JSON.parse(readFileSync('.offline-preview/config.json', 'utf8'));
+					return `export default ${JSON.stringify(config)}`;
+				}
+			},
 			stbProxy(appId, appKey),
 			withPwa({
-				adapter: adapter(),
+				adapter: adapter(offlinePreview ? { pages: 'build-offline', assets: 'build-offline' } : {}),
 				alias: { '$lib': 'src/lib' },
 				paths: { base: process.argv.includes('dev') ? '' : '/alt-infotb' }
 			}, {
-				registerType: 'autoUpdate',
+				registerType: offlinePreview ? 'prompt' : 'autoUpdate',
 				strategies: 'buildSW',
 				injectRegister: null,
-				buildSW: { swSrc: 'src/service-worker.ts', globPatterns: [] },
+				...(offlinePreview ? { maximumFileSizeToCacheInBytes: 8 * 1024 ** 2 } : {}),
+				buildSW: offlinePreview ? {
+					swSrc: 'src/service-worker-offline.ts',
+					define,
+					globPatterns: ['client/**/*.{js,mjs,css,ico,svg,png,woff,woff2,json,webmanifest}', 'prerendered/pages/index.html'],
+					// A custom transform replaces Kit's URL mapping. Hash emitted bytes before
+					// mapping the single prerendered page and client assets to their public URLs.
+					manifestTransforms: [entries => {
+						const root = resolve('.svelte-kit/output');
+						return { manifest: entries.map(entry => {
+							const file = resolve(root, entry.url);
+							if (!file.startsWith(`${root}${sep}`)) throw new Error('Offline shell asset outside build');
+							const integrity = `sha256-${createHash('sha256').update(readFileSync(file)).digest('base64')}`;
+							const url = entry.url === 'prerendered/pages/index.html' ? '/alt-infotb/' : entry.url.replace(/^client\//, '');
+							return { ...entry, url, integrity };
+						}) };
+					}]
+				} : { swSrc: 'src/service-worker.ts', globPatterns: [] },
 				manifest: {
-					name: 'Alt InfoTB',
-					short_name: 'AltInfoTB',
+					name: offlinePreview ? 'Alt InfoTB — Offline preview' : 'Alt InfoTB',
+					short_name: offlinePreview ? 'InfoTB Preview' : 'AltInfoTB',
 					description: 'Real-time transit arrivals for București — bus, tram, trolleybus',
 					start_url: '/alt-infotb/',
 					scope: '/alt-infotb/',

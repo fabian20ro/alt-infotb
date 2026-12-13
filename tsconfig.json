@@ -1,7 +1,7 @@
 {
 	"extends": "$app/tsconfig",
 	"include": ["src", "test", "*"],
-	"exclude": ["src/service-worker.ts"],
+	"exclude": ["src/service-worker.ts", "src/service-worker-offline.ts"],
 	"compilerOptions": {
 		"types": ["$app/types", "node", "vite/client"],
 		"rewriteRelativeImportExtensions": true,
