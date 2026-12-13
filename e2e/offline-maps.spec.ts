@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { translations } from '../src/lib/i18n/translations';
+import { CARTO_ORIGIN, ESRI_ORIGIN } from '../src/lib/map/tile-policy';
 import type { Journal } from '../src/lib/offline-maps/contracts';
 import { syntheticMapTile } from './fixtures/map-tile';
 
@@ -29,7 +30,7 @@ async function network(context: BrowserContext) {
 			if (url.pathname.includes('/__offline_downloads__/')) downloads.push(url.pathname);
 			return route.continue();
 		}
-		if (url.hostname.endsWith('cartocdn.com') || url.hostname.endsWith('arcgisonline.com')) {
+		if (url.origin === CARTO_ORIGIN || url.origin === ESRI_ORIGIN) {
 			return route.fulfill({ status: 200, contentType: 'image/png', body: tile,
 				headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=604800' } });
 		}
@@ -38,6 +39,20 @@ async function network(context: BrowserContext) {
 	});
 	return { downloads };
 }
+
+test('tile mock accepts only the two configured HTTPS origins', async ({ context, page }) => {
+	await network(context);
+	for (const origin of ['https://basemaps.cartocdn.com', 'https://server.arcgisonline.com']) {
+		expect((await page.goto(origin + '/tile.png'))?.status()).toBe(200);
+	}
+	for (const origin of [
+		'https://notcartocdn.com', 'https://notarcgisonline.com',
+		'http://basemaps.cartocdn.com', 'https://server.arcgisonline.com:8443'
+	]) {
+		expect((await page.goto(origin + '/tile.png'))?.status()).toBe(503);
+	}
+});
+
 async function open(page: Page) {
 	await page.goto(APP);
 	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
