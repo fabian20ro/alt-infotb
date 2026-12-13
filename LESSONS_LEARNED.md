@@ -128,6 +128,8 @@ move it to the Archive section at the bottom with a date and reason.
 
 **[2026-12-13]** Scheduled catalog verification replaces the bundled station data before running tests. Derive renderer expectations from the candidate's line IDs when testing current membership. Keep historical platform counts in fixed fixtures only.
 
+**[2026-12-13]** Disabling Kit serviceWorker.register prevents a second registration but does not stop Kit building the conventional src/service-worker entry. When a plugin owns compilation, keep discovery separate and check both the generated HTML and the preview precache for competing worker references.
+
 **[2026-12-13]** With Kit 3 and @vite-pwa/sveltekit 2, custom buildSW manifest transforms replace the default URL mapping. Map the prerendered index to the worker scope and strip client/ after hashing emitted files. The older configureOptions advice applies only to Kit 2.
 
 **[2026-12-13]** A preview worker can mention every immutable filename without carrying any integrity values. Verify that SHA-256 SRI derived from the emitted HTML, JS, MJS and CSS appears in the built worker, then test repair in Chromium to exercise the runtime URL mapping.
