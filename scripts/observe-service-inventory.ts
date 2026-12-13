@@ -1,3 +1,4 @@
+import { membershipExitCode, discoveryExitCode } from './catalog-outcome.ts';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { collectorOptions, option, numericOption, STB_SOURCE } from './catalog-cli.ts';
@@ -28,4 +29,11 @@ const inventory = updateServiceInventory(previous, capture);
 await writeJsonAtomic(join(output, 'service-inventory.json'), inventory);
 console.log(JSON.stringify({ status: discovery?.status ?? snapshot.status, scope: audit ? 'registry-and-stop-discovery' : 'registry-only', output }));
 // Evidence persists even when the strict observation remains inconclusive.
-if (snapshot.status !== 'complete' || (audit && audit.status !== 'conform') || (discovery && discovery.status !== 'complete')) process.exitCode = 2;
+const observeOnly = process.env.STB_OBSERVE_ONLY === 'true';
+if (snapshot.status !== 'complete' || (audit && membershipExitCode(audit, snapshot, observeOnly)) ||
+	(discovery && discoveryExitCode(discovery, observeOnly))) {
+	process.exitCode = 2;
+} else if (discovery?.status === 'inconclusive') {
+	const ids = discovery.services.filter(service => service.status === 'unresolved').map(service => service.id);
+	console.warn(`::warning::STB returned no detail for unlisted services ${ids.join(', ')}. Evidence retained. Publication blocked.`);
+}

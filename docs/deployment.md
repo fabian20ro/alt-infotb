@@ -102,6 +102,13 @@ candidate and verifies every source edge. Sundays and full manual runs also
 visit every known API stop. Artifacts retain reports and raw checkpoints for
 30 days, including failed runs.
 
+When publication is disabled for a run, the workflow sets `STB_OBSERVE_ONLY=true`.
+An exhaustive scan can finish with warnings for empty responses outside the STB
+topology and unlisted services with empty combined and directional details.
+Reports retain their inconclusive status and history retains the observations.
+Incomplete scans, transport errors, registered-stop gaps and topology conflicts
+still fail. Publication and default CLI runs keep strict exit codes.
+
 The workflow is installed by merging the PR. It cannot pass live collection
 until the proxy promotion above is complete. It reports this failure instead of
 silently skipping the audit or overwriting the catalog.

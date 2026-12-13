@@ -49,6 +49,7 @@ jobs:
           if [[ "$PUBLISH_ENABLED" == true && ( "$GITHUB_EVENT_NAME" == schedule || "$REQUEST_PUBLISH" == true ) ]]; then publish=true; fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          if [[ "$publish" == false ]]; then echo "STB_OBSERVE_ONLY=true" >> "$GITHUB_ENV"; fi
           mkdir -p data/catalog-audit
       - name: Restore durable service history
         id: history

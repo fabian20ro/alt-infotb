@@ -1,3 +1,4 @@
+import { membershipExitCode } from './catalog-outcome.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { collectorOptions, option } from './catalog-cli.ts';
@@ -19,4 +20,7 @@ await mkdir(outputDirectory, { recursive: true });
 await writeJsonAtomic(join(outputDirectory, 'membership-audit.json'), report);
 await writeFile(join(outputDirectory, 'membership-audit.md'), formatMembershipAuditMarkdown(report));
 console.log(`${report.status}: ${report.coverage.verified}/${report.coverage.knownApiStops} API stops verified; ${report.discrepancies.length} discrepancies. Reports: ${outputDirectory}`);
-process.exitCode = report.status === 'conform' ? 0 : report.status === 'nonconform' ? 1 : 2;
+process.exitCode = membershipExitCode(report, snapshot, process.env.STB_OBSERVE_ONLY === 'true');
+if (report.status !== 'conform' && process.exitCode === 0) {
+	console.warn(`::warning::Audit inconclusive. ${report.coverage.unverified} unverified stops, ${report.discrepancies.length} discrepancies. See membership-audit.md. Publication blocked.`);
+}

@@ -81,11 +81,11 @@ for(const engine of ['leaflet','maplibre'])test.describe(engine,()=>{
 		await page.getByRole('button',{name:'Poll snapshot'}).click();await page.getByRole('button',{name:'Theme',exact:true}).click();
 		expect(await page.evaluate(()=>(window as any).parity.stats.fits)).toBe(fits);await expect(page.locator('.vehicle-marker')).toHaveCount(2);
 	});
-	test('full N109 catalog keeps every served station and all three Isovolta platforms',async({page})=>{
+	test('full N109 catalog keeps every served station including Isovolta platforms',async({page})=>{
 		await open(page,engine);await page.getByRole('button',{name:'N109 Isovolta'}).click();
-		const expected=catalog.stations.filter(s=>'lineIds'in s&&(s.lineIds as number[]).includes(199)).length;
-		await expect(page.locator('.station-marker-on-route')).toHaveCount(expected);
-		await expect(station(page,'Isovolta')).toHaveCount(3);
+		const served=catalog.stations.filter(s=>'lineIds'in s&&(s.lineIds as number[]).includes(199));
+		await expect(page.locator('.station-marker-on-route')).toHaveCount(served.length);
+		await expect(station(page,'Isovolta')).toHaveCount(served.filter(s=>s.name==='Isovolta').length);
 	});
 	test('destroy removes canvas/markers and remount selects stations once',async({page})=>{
 		await open(page,engine);await page.getByRole('button',{name:'Toggle map'}).click();
