@@ -84,6 +84,20 @@ for(const engine of ['leaflet','maplibre'])test.describe(engine,()=>{
 		await open(page,engine);await page.getByRole('button',{name:'Line 66 captured'}).click();
 		await expect(page.locator('.station-marker-on-route')).toHaveCount(36);
 		await expect(page.locator('.vehicle-marker.primary')).toHaveCount(1);await expect(page.locator('.vehicle-marker.opposite')).toHaveCount(1);
+		// Captured 66 heads southwest at point 30 and northeast on the return at point 40.
+		for (const [variant, sign] of [['primary', -1], ['opposite', 1]] as const) {
+			const marker = page.locator('.vehicle-marker.' + variant);
+			await expect(marker).toHaveText('66');
+			await expect(marker.locator('.vehicle-heading')).toBeVisible();
+			const offset = await marker.evaluate(node => {
+				const circle = node.getBoundingClientRect();
+				const tip = node.querySelector('.vehicle-heading')!.getBoundingClientRect();
+				return { x: tip.x + tip.width / 2 - circle.x - circle.width / 2,
+					y: tip.y + tip.height / 2 - circle.y - circle.height / 2 };
+			});
+			expect(offset.x * sign).toBeGreaterThan(5);
+			expect(offset.y * sign).toBeLessThan(-5);
+		}
 		if(engine==='maplibre')await expect.poll(()=>page.evaluate(()=>(window as any).parity.inspect().routeFeatures)).toBeGreaterThan(1);
 		else {await expect(page.locator('.selected-route-line')).toHaveCount(1);await expect(page.locator('.opposite-route-line')).toHaveCount(1);}
 		const priorFits=await page.evaluate(()=>(window as any).parity.stats.fits);

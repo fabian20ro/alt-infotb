@@ -2,6 +2,7 @@ import * as ml from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './maplibre-renderer.css';
+import { renderVehicleLabel } from './vehicle-marker.js';
 import { translations } from '../i18n/translations.js';
 import type { FeatureCollection, LineString, Polygon } from 'geojson';
 import { visibleStations, type Basemap, type MapDirection, type MapScene } from './model.js';
@@ -196,7 +197,7 @@ export function createMapLibreRenderer(container: HTMLElement, initialScene: Map
 					record = { element, marker: new ml.Marker({ element }).setLngLat([vehicle.lng, vehicle.lat]).addTo(map) }; vehicles.set(key, record);
 				}
 				record.marker.setLngLat([vehicle.lng, vehicle.lat]);
-				record.element.textContent = direction!.lineName;
+				renderVehicleLabel(record.element, direction!, vehicle);
 				const title = `${direction!.lineName} · ${direction!.direction || direction!.vehicleType}`;
 				record.element.setAttribute('aria-label', title); record.element.title = title;
 				record.element.style.setProperty('--vehicle-color', safeColor(direction!.color));

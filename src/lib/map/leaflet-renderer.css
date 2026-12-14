@@ -40,7 +40,9 @@
 	border: none !important;
 }
 
-.vehicle-marker {
+:where(.vehicle-marker-shell) .vehicle-marker {
+	position: relative;
+	--vehicle-radius: 1rem;
 	display: grid;
 	place-items: center;
 	width: 2rem;
