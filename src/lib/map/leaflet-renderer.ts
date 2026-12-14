@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './leaflet-renderer.css';
+import { renderVehicleLabel } from './vehicle-marker.js';
 import type { VehiclePosition } from '../api/types.js';
 import type { LatLngBounds } from '../stations/geo.js';
 import { visibleStations, type Basemap, type MapDirection, type MapScene } from './model.js';
@@ -160,21 +161,14 @@ export function createLeafletRenderer(
 		return color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#0077b6';
 	}
 
-	function escapeHtml(value: string): string {
-		return value.replace(/[&<>'"]/g, (char) => ({
-			'&': '&amp;',
-			'<': '&lt;',
-			'>': '&gt;',
-			"'": '&#39;',
-			'"': '&quot;'
-		})[char]!);
-	}
-
-	function vehicleIcon(lineName: string, color: string, variant: 'primary' | 'opposite') {
-		const label = escapeHtml(lineName);
+	function vehicleIcon(arrival: MapDirection, vehicle: VehiclePosition, variant: 'primary' | 'opposite') {
+		const label = document.createElement('span');
+		label.className = `vehicle-marker ${variant}`;
+		label.style.setProperty('--vehicle-color', safeColor(arrival.color));
+		renderVehicleLabel(label, arrival, vehicle);
 		return L.divIcon({
 			className: 'vehicle-marker-shell',
-			html: `<span class="vehicle-marker ${variant}" style="--vehicle-color:${safeColor(color)}">${label}</span>`,
+			html: label,
 			iconSize: [44, 44],
 			iconAnchor: [22, 22]
 		});
@@ -201,11 +195,11 @@ export function createLeafletRenderer(
 			const existing = markers.get(vehicle.id);
 			if (existing) {
 				existing.setLatLng(latLng);
-				existing.setIcon(vehicleIcon(arrival.lineName, arrival.color, variant));
+				existing.setIcon(vehicleIcon(arrival, vehicle, variant));
 				continue;
 			}
 			const marker = L.marker(latLng, {
-				icon: vehicleIcon(arrival.lineName, arrival.color, variant),
+				icon: vehicleIcon(arrival, vehicle, variant),
 				title,
 				alt: title,
 				zIndexOffset: variant === 'primary' ? 800 : 700

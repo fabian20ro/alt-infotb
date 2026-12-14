@@ -4,6 +4,10 @@
 
 **2026-12-14 — Audit counts:** Count unique API stops, not issue rows. At 6207 registered IDs 796/798 and unregistered 907/909 share display labels 429/476 across opposite directions. A label match alone cannot establish service identity.
 
+**2026-12-14 — Offline viewport parity:** Startup frames the selected station once. GPS timing can change the initial zoom between navigations. Use the same initial position and verify the actual cached tile URLs on each navigation, not just whichever tile loaded first.
+
+**2026-12-14 — Vehicle headings:** Each selected direction has its own origin-to-terminal path. Project onto that path, not the combined overlay. A single GPS sample cannot resolve overlapping opposite legs. Rotate the decorative child only; map engines own the marker transform.
+
 **2026-12-13 — Kit 3 and PWA:** Inspect built HTML for duplicate service worker registration. The layout registers the classic PWA worker; Kit's automatic module registration competes for the same scope and interrupts reloads.
 
 **2026-12-13 — Catalog publication:** With a required build on main, validate the exact generated commit on a temporary ref via workflow_dispatch. A GITHUB_TOKEN push alone won't schedule that build.

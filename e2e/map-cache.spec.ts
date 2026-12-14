@@ -66,7 +66,17 @@ async function cached(page: Page, url: string) {
 	return page.evaluate(async (url) => !!await caches.match(url), url);
 }
 
-test('production manifest and scope install; cached tiles avoid another worker fetch and work offline', async ({ page, context }) => {
+test('production manifest and scope install; cached tiles avoid another worker fetch and work offline', async ({ page, context, geolocation }) => {
+	// The initial camera frames station + GPS at z16, but station alone at z15.
+	// Deliver the configured fix before the first render on every navigation.
+	if (!geolocation) throw new Error('Offline map test requires a fixed location');
+	await context.addInitScript(coords => {
+		navigator.geolocation.watchPosition = success => {
+			const position = { coords: { accuracy: 10, ...coords }, timestamp: Date.now() };
+			queueMicrotask(() => success(position as GeolocationPosition));
+			return 1;
+		};
+	}, geolocation);
 	const network = await tileNetwork(context);
 	await openControlled(page);
 	const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -87,11 +97,20 @@ test('production manifest and scope install; cached tiles avoid another worker f
 	expect(network.outgoing.filter((request) => request === url)).toHaveLength(1);
 	// Revisit under worker control so the visible Leaflet tiles are cached too.
 	await page.reload();
+	const cachedGrid = (target: Page) => target.evaluate(async () => {
+		const images = [...document.querySelectorAll<HTMLImageElement>('img.leaflet-tile')];
+		if (!images.length || images.some(image => !image.classList.contains('leaflet-tile-loaded') ||
+			!image.naturalWidth || new URL(image.src).pathname.split('/')[2] !== '16')) return [];
+		const urls = images.map(image => image.src).sort();
+		const cached = await Promise.all(urls.map(url => caches.match(url)));
+		return cached.every(Boolean) ? urls : [];
+	});
 	await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
-	await expect.poll(() => page.evaluate(async () => {
-		const images = [...document.querySelectorAll<HTMLImageElement>('.leaflet-tile-loaded')];
-		return images.length > 0 && (await Promise.all(images.map(async (image) => !!await caches.match(image.src)))).every(Boolean);
-	})).toBe(true);
+	let onlineGrid: string[] = [];
+	await expect.poll(async () => {
+		onlineGrid = await cachedGrid(page);
+		return onlineGrid.length;
+	}).toBeGreaterThan(0);
 
 	network.state.offline = true;
 	await context.setOffline(true);
@@ -99,6 +118,7 @@ test('production manifest and scope install; cached tiles avoid another worker f
 	expect((await fetchTile(page, tileUrl(801))).status).not.toBe(200);
 	await page.reload();
 	await expect(page.locator('.station-marker').first()).toBeVisible();
+	await expect.poll(() => cachedGrid(page)).toEqual(onlineGrid);
 	await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
 	// Cold offline navigation must work without any state in the original tab.
 	await page.close();
@@ -106,6 +126,7 @@ test('production manifest and scope install; cached tiles avoid another worker f
 	const shell = await offline.goto(APP_PATH);
 	expect(shell?.fromServiceWorker()).toBe(true);
 	await expect(offline.locator('.station-marker').first()).toBeVisible();
+	await expect.poll(() => cachedGrid(offline)).toEqual(onlineGrid);
 	await expect(offline.locator('.leaflet-tile-loaded').first()).toBeVisible();
 	expect(await offline.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 	expect(network.outgoing.filter((request) => request === url)).toHaveLength(1);

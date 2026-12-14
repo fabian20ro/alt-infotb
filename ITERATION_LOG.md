@@ -1145,3 +1145,11 @@ Each entry should follow this structure:
 
 - TDD through membership, discovery and publication. Replayed both audit artifacts (4,003 IDs per run) at their capture times. Without confirmation, removals blocked; using the second topology to confirm the first, 226 additions and 219 removals across 34 lines passed. 1,364 tests and catalog types passed.
 - Added validate_only for independent live rehearsal. Automatic publication remains gated. For the vehicle UX discussion, the existing ordered path supports local direction; no marker code changed.
+
+## 2026-12-14 — Selected vehicle direction
+
+- TDD: first-segment heading failed at a corner; nearest segment alone failed on a retraced street. Project GPS onto ordered local geometry and suppress uncertain tips. Both renderers use a decorative tip independent of upright text and marker transforms.
+- Line 66 parity assertions failed without the tip; passed on Leaflet and MapLibre, desktop and emulated Android. Synthetic vehicles on captured routes, no live API. 1,361 unit tests and Svelte check passed.
+- 2026-12-14 — PR #78 blocked by job 151280648903. Trace: desktop PWA cached zoom 15 before going offline; reload requested zoom 16, failed map-cache.spec.ts:102. Squash enabled, mergeable, CodeQL green. Diagnosis only.
+- 2026-12-14 — Delaying GPS on the controlled reload reproduced zero z16 tiles at cutoff. Fixed first GPS delivery in this test only and compare the entire loaded, cached z16 grid across reload and cold offline tab. 6/6 desktop/mobile repetitions passed.
+- 2026-12-14 — Synced #77 with main after #78. Preserved catalog, heading and offline-test entries in both journals. No source conflicts.
