@@ -5,7 +5,7 @@ import { verifyStbCatalog, validatePublication, type BoundMembershipAudit } from
 import type { StbStationCatalog } from './stb-catalog.ts';
 import type { TopologySnapshot } from './catalog-collection.ts';
 
-const valueFlags = new Set(['--snapshot', '--catalog', '--output', '--previous', '--confirmation', '--audit']);
+const valueFlags = new Set(['--snapshot', '--catalog', '--output', '--previous', '--confirmation', '--audit', '--discovery']);
 const booleanFlags = new Set(['--publish-check', '--reviewed-bulk-change']);
 for (let index = 2; index < process.argv.length; index++) {
 	const argument = process.argv[index];
@@ -15,7 +15,7 @@ for (let index = 2; index < process.argv.length; index++) {
 	} else if (!booleanFlags.has(argument)) throw new Error(`Unknown option ${argument}`);
 }
 const publication = process.argv.includes('--publish-check');
-if (!publication && ['--previous', '--confirmation', '--audit', '--reviewed-bulk-change'].some((flag) => process.argv.includes(flag))) {
+if (!publication && ['--previous', '--confirmation', '--audit', '--discovery', '--reviewed-bulk-change'].some((flag) => process.argv.includes(flag))) {
 	throw new Error('Publication options require --publish-check');
 }
 const snapshot: TopologySnapshot = JSON.parse(await readFile(resolve(option('--snapshot', 'catalog/stb-topology.json')!), 'utf8'));
@@ -29,7 +29,9 @@ if (publication) {
 	const previous: TopologySnapshot | undefined = previousPath ? JSON.parse(await readFile(resolve(previousPath), 'utf8')) : undefined;
 	const confirmation: TopologySnapshot | undefined = confirmationPath ? JSON.parse(await readFile(resolve(confirmationPath), 'utf8')) : undefined;
 	const audit: BoundMembershipAudit = JSON.parse(await readFile(resolve(auditPath), 'utf8'));
-	publicationReport = validatePublication(previous, snapshot, confirmation, audit, catalog, { reviewedBulkChange: process.argv.includes('--reviewed-bulk-change') });
+	const discoveryPath = option('--discovery');
+	const discovery = discoveryPath ? JSON.parse(await readFile(resolve(discoveryPath), 'utf8')) : undefined;
+	publicationReport = validatePublication(previous, snapshot, confirmation, audit, catalog, { discovery, reviewedBulkChange: process.argv.includes('--reviewed-bulk-change') });
 }
 const result = publicationReport ? { ...report, publication: publicationReport } : report;
 const output = option('--output');

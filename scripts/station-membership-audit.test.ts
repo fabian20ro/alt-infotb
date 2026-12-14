@@ -40,6 +40,30 @@ function snapshot(stopIds: number[], status: 'complete' | 'inconclusive' = 'comp
 const station = (id: number, lines = ['BUS:N109']) => ({ id, name: `Stop ${id}`, lines });
 
 describe('auditStationMembership', () => {
+	it('requires the exact Chitila observations and registered service in both directions', async () => {
+		const topology = snapshot([6207]);
+		topology.registry = [{ id: 796, name: '429', type: 'BUS', rawType: 'BUS' }];
+		topology.lines[0].id = 796;
+		const catalog = { stb: { lineIds: [796] }, stations: [{ ...station(6207, ['BUS:429']), lineIds: [796] }] };
+		const report = await auditStationMembership(collector({ 6207: response('Pasaj Cfr Chitila', [
+			{ id: 796, name: '429', type: 'BUS' }, { id: 907, name: '429', type: 'BUS', direction: 1 }
+		]) }), catalog, topology);
+		expect(report.discrepancies).toHaveLength(1);
+		expect(membershipExitCode(report, topology, false, catalog)).toBe(0);
+		topology.lines[0].directions[1] = [];
+		expect(membershipExitCode(report, topology, false, catalog)).toBe(2);
+	});
+	it('keeps reviewed GTFS gaps unverified but only lets those exact markers reach publication checks', async () => {
+		const topology = snapshot([6084]);
+		for (const id of [5928, 99999]) {
+			const catalog = { stations: [station(6084), { ...station(id, []), membershipSource: 'gtfs' as const, lineIds: [] }] };
+			const report = await auditStationMembership(collector({
+				6084: response(), [id]: new CollectionError('empty', 'Empty HTTP 200 response')
+			}), catalog, topology);
+			expect(report.coverage.unverified).toBe(1);
+			expect(membershipExitCode(report, topology, false, catalog)).toBe(id === 5928 ? 0 : 2);
+		}
+	});
 	it('reports upstream gaps only in observation mode and fails on empty registered stops', async () => {
 		const topology = snapshot([6207]);
 		const catalog = { stations: [station(6207), station(5928, [])] };

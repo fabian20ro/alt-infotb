@@ -1133,9 +1133,23 @@ Each entry should follow this structure:
 - Stacked on Kit 3: moved preview output selection into withPwa, hashed raw assets before URL mapping in buildSW, shared shell version with the worker, replaced removed $app/paths.base with local document-relative URLs. Both preview builds (32 entries each), default exclusion, 1,358 unit tests and Svelte/worker/preview type checks passed; checked root-only install independently of tools dependencies.
 - Kit 3 Chromium trace caught service-worker.js evaluation errors on initial and offline navigation. Both preview HTML files auto-registered Kit's module worker, and preview manifests precached it. New artifact guard failed on both. Disabled Kit auto-registration and isolated its worker discovery from the actual PWA source. Both rebuilt previews passed (31 entries each; no second worker), Svelte and preview tooling checks passed.
 
+## 2026-12-14 — Post-merge and station RCA
+
+- #74 landed before #75 merged into its old base. Verified tree equality with d5ab3c3 and opened #76 to main. #74 Pages deployment succeeded.
+- Compared 49141331782 and 49167208813. Live replay confirmed 15 GTFS-only stops return HTTP 200 without bytes. The new gap 12168 also disappeared from N101 direction 1. Both extra IDs belong to 6207. Publication remains blocked.
+- PR #76 check 151269478706 flagged two hostname suffix comparisons in the Playwright tile mock. Build and analyzers succeeded. Diagnosis only.
+- 2026-12-14 — PR #76: Chromium regression failed with suffix matching and passed with the two shared exact tile origins. Tested both positive cases, lookalikes, scheme and port.
+- 2026-12-14 — Confirmed #76 merged into main as 221e67c. Run 49174623384 passed build and Pages deployment; public homepage HTTP 200. Worker deployment skipped.
+
+## 2026-12-14 — Reviewed catalog evidence
+
+- TDD through membership, discovery and publication. Replayed both audit artifacts (4,003 IDs per run) at their capture times. Without confirmation, removals blocked; using the second topology to confirm the first, 226 additions and 219 removals across 34 lines passed. 1,364 tests and catalog types passed.
+- Added validate_only for independent live rehearsal. Automatic publication remains gated. For the vehicle UX discussion, the existing ordered path supports local direction; no marker code changed.
+
 ## 2026-12-14 — Selected vehicle direction
 
 - TDD: first-segment heading failed at a corner; nearest segment alone failed on a retraced street. Project GPS onto ordered local geometry and suppress uncertain tips. Both renderers use a decorative tip independent of upright text and marker transforms.
 - Line 66 parity assertions failed without the tip; passed on Leaflet and MapLibre, desktop and emulated Android. Synthetic vehicles on captured routes, no live API. 1,361 unit tests and Svelte check passed.
 - 2026-12-14 — PR #78 blocked by job 151280648903. Trace: desktop PWA cached zoom 15 before going offline; reload requested zoom 16, failed map-cache.spec.ts:102. Squash enabled, mergeable, CodeQL green. Diagnosis only.
 - 2026-12-14 — Delaying GPS on the controlled reload reproduced zero z16 tiles at cutoff. Fixed first GPS delivery in this test only and compare the entire loaded, cached z16 grid across reload and cold offline tab. 6/6 desktop/mobile repetitions passed.
+- 2026-12-14 — Synced #77 with main after #78. Preserved catalog, heading and offline-test entries in both journals. No source conflicts.

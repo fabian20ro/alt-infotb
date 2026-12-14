@@ -5,6 +5,7 @@ import { SUBWAY_STOP_IDS } from '../src/lib/stations/subway-stops.ts';
 import { CollectionError, issueFrom, sha256, type Collector, type Issue, type ResponseEvidence, type TopologySnapshot } from './catalog-collection.ts';
 
 export interface AuditStation {
+	membershipSource?: string;
 	id: number;
 	name: string;
 	lines?: string[];
@@ -29,6 +30,7 @@ export interface MembershipDiscrepancy {
 	comparison?: 'stb-id' | 'canonical-key';
 }
 export interface StopAuditResult {
+	emptyAt?: string;
 	apiStopId: number;
 	markerIds: number[];
 	status: 'verified' | 'unverified';
@@ -188,6 +190,7 @@ export async function auditStationMembership(
 			if (!result.issues.length) result.status = 'verified';
 		} catch (error) {
 			const issue = issueFrom(error, path);
+			if (issue.code === 'empty') result.emptyAt = new Date(collector.now()).toISOString();
 			result.issues.push(issue);
 			if (error instanceof CollectionError && ['auth', 'budget'].includes(error.code)) stopped = issue;
 		}
@@ -226,6 +229,8 @@ export function formatMembershipAuditMarkdown(report: MembershipAuditReport): st
 		'|---|---|---|---|---|---|---|---|---|',
 		...report.discrepancies.map((item) => `| ${[item.code, item.apiStopId, item.stationId, item.stationName, item.lineId, item.lineName, item.rawType, item.directionId, item.comparison].map(cell).join(' | ')} |`),
 		'', '## Unverified markers', '',
+		...report.stops.filter(stop => stop.status === 'unverified').map(stop =>
+			`- API ${stop.apiStopId}: ${stop.issues.map(issue => cell(issue.code)).join(', ')}${stop.emptyAt ? ' at ' + cell(stop.emptyAt) : ''}`),
 		...report.unmappedMarkers.map((item) => `- ${item.stationId} (${cell(item.name)}): ${item.reason}`),
 		'', '## Issues', '',
 		...[...report.issues, ...report.stops.flatMap((result) => result.issues)].map((issue) => `- ${cell(issue.code)} ${cell(issue.path)}: ${cell(issue.message)}`), ''

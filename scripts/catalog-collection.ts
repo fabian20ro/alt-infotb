@@ -153,7 +153,7 @@ export async function createCollector(options: CollectorOptions) {
 						);
 				} else {
 					const body = new Uint8Array(await Promise.race([response.arrayBuffer(), timedOut]));
-					if (!body.length) throw new CollectionError('empty', 'Empty HTTP 200 response');
+					if (!body.length) throw new CollectionError(response.status === 200 ? 'empty' : 'http', `Empty HTTP ${response.status} response`);
 					const entry = { path, sha256: sha256(body), capturedAt: new Date(now()).toISOString() };
 					evidence.set(path, entry);
 					await writeJsonAtomic(cachePath, {

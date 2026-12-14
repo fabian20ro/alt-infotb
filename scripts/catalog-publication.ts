@@ -6,6 +6,8 @@ import { SUBWAY_STOP_IDS } from '../src/lib/stations/subway-stops.ts';
 import { hasValidStationCoordinates, stationServesLine, validateStations } from '../src/lib/stations/membership.ts';
 import { findStationsInBounds } from '../src/lib/stations/geo.ts';
 import { transitDay } from './transit-day.ts';
+import { discoveryExitCode, reviewedGaps } from './catalog-outcome.ts';
+import type { ServiceDiscoveryReport } from './service-discovery.ts';
 
 function fail(message: string): never { throw new Error(`Catalog verification: ${message}`); }
 const sameIds = (a: Iterable<number>, b: Iterable<number>): boolean => {
@@ -134,7 +136,7 @@ function validateConfirmationStructure(snapshot: TopologySnapshot): void {
 	if (!sameIds(referenced, stops)) fail('confirmation has unreferenced stops');
 }
 
-export interface PublicationOptions { now?: number; maxAgeMs?: number; reviewedBulkChange?: boolean }
+export interface PublicationOptions { now?: number; maxAgeMs?: number; reviewedBulkChange?: boolean; discovery?: ServiceDiscoveryReport }
 export type BoundMembershipAudit = MembershipAuditReport;
 
 /** Fails closed; this validates a publication request but never mutates the catalog. */
@@ -154,17 +156,34 @@ export function validatePublication(
 	if (transitDay(start) !== transitDay(now) || transitDay(end) !== transitDay(now)) fail('candidate belongs to another transit day');
 	validateEvidence(candidate.evidence, topologyPaths(candidate), start, end);
 	if (audit.snapshotHash !== snapshotHash(candidate) || audit.catalogHash !== catalogHash(catalog)) fail('audit belongs to another snapshot/catalog');
-	if (audit.status !== 'conform' || audit.inventoryScope !== 'catalog-and-topology' || audit.discrepancies.length || audit.issues.length || audit.unmappedMarkers.length) fail('full live audit is not conform');
+	const gaps = reviewedGaps(audit, candidate, catalog);
+	if (audit.inventoryScope !== 'catalog-and-topology' || audit.issues.length || audit.unmappedMarkers.length ||
+		(!gaps && (audit.status !== 'conform' || audit.discrepancies.length)) ||
+		(gaps && audit.source !== candidate.source)) fail('full live audit is not conform');
 	const auditStart = Date.parse(audit.startedAt), auditEnd = Date.parse(audit.completedAt);
 	if (!Number.isFinite(auditStart) || !Number.isFinite(auditEnd) || auditStart > auditEnd || auditStart < now - maxAge || auditEnd > now || Math.max(auditEnd, end) - Math.min(auditStart, start) > maxAge) fail('audit observation is stale or invalid');
 	if (transitDay(auditStart) !== transitDay(now) || transitDay(auditEnd) !== transitDay(now)) fail('audit belongs to another transit day');
 	const targets = new Set([...candidate.stops.map((stop) => stop.id), ...catalog.stations.flatMap((station) => station.apiStopIds ?? SUBWAY_STOP_IDS[station.id] ?? [station.id])]);
 	const audited = new Set(audit.stops.map((stop) => stop.apiStopId));
 	const coverage = audit.coverage;
-	if (!sameIds(targets, audited) || audited.size !== audit.stops.length || audit.stops.some((stop) => stop.status !== 'verified' || stop.issues.length || !stop.lines?.length) ||
-		coverage.knownApiStops !== targets.size || coverage.requested !== targets.size || coverage.verified !== targets.size || coverage.unverified !== 0 ||
-		coverage.catalogMarkers !== catalog.stations.length || coverage.verifiedMarkers !== catalog.stations.length || coverage.unverifiedMarkers !== 0) fail('full audit coverage is incomplete');
-	validateEvidence(audit.evidence, [...targets].map((id) => `/lines/stop?stop_id=${id}`), auditStart, auditEnd);
+	const exceptions = new Set(gaps?.empty);
+	if (gaps?.extras.size) {
+		const discovery = options.discovery;
+		if (!discovery || discovery.source !== candidate.source || discovery.catalogHash !== audit.catalogHash ||
+			discovery.snapshotHash !== audit.snapshotHash || discovery.auditHash !== sha256(JSON.stringify(audit)) ||
+			discoveryExitCode(discovery, false, gaps.extras)) fail('missing or inconsistent Chitila discovery');
+		const from = Date.parse(discovery.startedAt), until = Date.parse(discovery.completedAt);
+		if (!(from >= auditEnd && until >= from && until <= now)) fail('invalid discovery interval');
+		exceptions.add(6207);
+	}
+	const positive = [...targets].filter(id => !gaps?.empty.has(id));
+	const count = exceptions.size;
+	if (!sameIds(targets, audited) || audited.size !== audit.stops.length ||
+		audit.stops.some(stop => exceptions.has(stop.apiStopId) ? stop.status !== 'unverified' :
+			stop.status !== 'verified' || stop.issues.length || !stop.lines?.length) ||
+		coverage.knownApiStops !== targets.size || coverage.requested !== targets.size || coverage.verified !== targets.size - count || coverage.unverified !== count ||
+		coverage.catalogMarkers !== catalog.stations.length || coverage.verifiedMarkers !== catalog.stations.length - count || coverage.unverifiedMarkers !== count) fail('full audit coverage is incomplete');
+	validateEvidence(audit.evidence, positive.map(id => `/lines/stop?stop_id=${id}`), auditStart, auditEnd);
 	if (previous && (previous.status !== 'complete' || previous.issues.length || previous.source !== candidate.source)) fail('previous source is not comparable');
 	const old = previous ? edges(previous) : new Set<string>(), next = edges(candidate);
 	const removed = [...old].filter((edge) => !next.has(edge));

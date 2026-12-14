@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildStbCatalog, type StbStationCatalog } from './stb-catalog.ts';
 import { catalogHash, snapshotHash, validatePublication, verifyStbCatalog, type BoundMembershipAudit } from './catalog-publication.ts';
 import type { TopologySnapshot } from './catalog-collection.ts';
+import { sha256 } from './catalog-collection.ts';
+import type { ServiceDiscoveryReport } from './service-discovery.ts';
 
 const now = Date.parse('2026-09-25T09:00:00Z');
 const base = { feedVersion: '6.39', sourceUpdatedAt: '2026-09-09T00:00:00Z', stations: [] };
@@ -76,6 +78,55 @@ describe('source-to-runtime exhaustive verification', () => {
 });
 
 describe('protected catalog publication', () => {
+	it('requires Chitila discovery bound to this audit, including both direction probes', () => {
+		const snapshot = source();
+		snapshot.registry = [{ id: 798, name: '476', type: 'BUS', rawType: 'BUS' }];
+		snapshot.stops = [{ id: 6207, name: 'Pasaj Cfr Chitila', lat: 44.515, lon: 25.97 }];
+		snapshot.lines = [{ id: 798, directions: { 0: [6207], 1: [6207] }, allStopIds: [6207] }];
+		for (const item of snapshot.evidence) item.path = item.path.replace('/199', '/798');
+		const catalog = buildStbCatalog(base, snapshot), report = audit(snapshot, catalog);
+		report.status = 'inconclusive';
+		report.source = snapshot.source;
+		Object.assign(report.coverage, { verified: 0, unverified: 1, verifiedMarkers: 0, unverifiedMarkers: 1 });
+		report.stops[0].status = 'unverified';
+		report.stops[0].lines!.push({ ...snapshot.registry[0], id: 909, directionId: 1 });
+		report.stops[0].issues.push({ code: 'unregistered-line', path: '/lines/stop?stop_id=6207', message: '909' });
+		report.discrepancies.push({ code: 'missing-membership', apiStopId: 6207, stationId: 6207, stationName: 'Pasaj Cfr Chitila',
+			lineId: 909, lineName: '476', rawType: 'BUS', directionId: 1, comparison: 'canonical-key' });
+		const discovery: ServiceDiscoveryReport = {
+			schemaVersion: 1, source: snapshot.source, snapshotHash: snapshotHash(snapshot), catalogHash: report.catalogHash,
+			auditHash: sha256(JSON.stringify(report)), status: 'inconclusive', startedAt: report.completedAt, completedAt: report.completedAt,
+			pendingStops: [], pendingServices: [], stops: [], issues: [], evidence: [],
+			services: [{ id: 909, status: 'unresolved', triggerStops: [6207], evidence: [],
+				issues: ['', '/direction/0', '/direction/1'].map(suffix => ({ code: 'empty', path: `/lines/909${suffix}?lang=ro`, message: 'empty' })) }]
+		};
+		const check = () => validatePublication(snapshot, snapshot, undefined, report, catalog, { now, discovery });
+		expect(check().removedEdges).toBe(0);
+		discovery.auditHash = 'wrong';
+		expect(check).toThrow('discovery');
+		discovery.auditHash = sha256(JSON.stringify(report));
+		discovery.services[0].issues.pop();
+		expect(check).toThrow('discovery');
+	});
+	it('requires fresh negative evidence and retains all positive evidence for a reviewed GTFS marker', () => {
+		const snapshot = source();
+		const catalog = buildStbCatalog({ ...base, stations: [
+			{ id: 5928, name: 'Bd. B.P.Hasdeu', description: '', lat: 44.4, lon: 26.1, lines: [] }
+		] }, snapshot);
+		const report = audit(snapshot, catalog);
+		report.status = 'inconclusive';
+		report.source = snapshot.source;
+		Object.assign(report.coverage, { knownApiStops: 4, requested: 4, unverified: 1, verifiedMarkers: 3, unverifiedMarkers: 1 });
+		report.stops.push({ apiStopId: 5928, markerIds: [5928], status: 'unverified', emptyAt: report.startedAt,
+			issues: [{ code: 'empty', path: '/lines/stop?stop_id=5928', message: 'Empty HTTP 200 response' }] });
+		const check = () => validatePublication(snapshot, snapshot, undefined, report, catalog, { now });
+		expect(check().removedEdges).toBe(0);
+		delete report.stops[3].emptyAt;
+		expect(check).toThrow();
+		report.stops[3].emptyAt = report.startedAt;
+		report.evidence.pop();
+		expect(check).toThrow('source evidence');
+	});
 	it('allows a fully audited unchanged source without a second capture', () => {
 		const snapshot = source(), catalog = buildStbCatalog(base, snapshot);
 		expect(validatePublication(snapshot, snapshot, undefined, audit(snapshot, catalog), catalog, { now })).toEqual({ addedEdges: 0, removedEdges: 0, changedLines: 0 });

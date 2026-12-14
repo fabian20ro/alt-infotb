@@ -107,11 +107,21 @@ An exhaustive scan can finish with warnings for empty responses outside the STB
 topology and unlisted services with empty combined and directional details.
 Reports retain their inconclusive status and history retains the observations.
 Incomplete scans, transport errors, registered-stop gaps and topology conflicts
-still fail. Publication and default CLI runs keep strict exit codes.
+still fail. A zero exit from the audit alone is never permission to publish.
 
-The workflow is installed by merging the PR. It cannot pass live collection
-until the proxy promotion above is complete. It reports this failure instead of
-silently skipping the audit or overwriting the catalog.
+Run **Station catalog audit → validate_only=true** for a full rehearsal. It
+forces full coverage, independent confirmation and browser checks, and overrides
+publish even when the repository variable is enabled. Inspect publication-check.json.
+
+Reviewed exceptions remain unverified in reports. Only the 15 IDs listed in
+`scripts/catalog-outcome.ts` can qualify for timestamped empty HTTP 200 responses
+while GTFS-only and absent from STB topology. At 6207 only, 907/429 and 909/476
+in direction 1 require their respective registered 796/429 and 798/476 in the
+same response in direction 0, both directions in the official topology, and
+three empty detail probes per unlisted ID. They are not global aliases.
+Pass `--discovery data/catalog-audit/service-discovery.json` to the publication
+verifier; it checks the exact audit, snapshot and catalog hashes. New gaps
+need review. Never add an exception solely to make a run green.
 
 Publication additionally requires repository variable
 `STB_CATALOG_PUBLISH_ENABLED=true`. Manual runs also require `publish=true`;
@@ -122,7 +132,7 @@ criteria in the next plan are met. `STB_CATALOG_PROXY` may select a promoted pro
 Publication gates:
 
 1. Complete source and exhaustive candidate verification.
-2. Conform full live audit bound to exact snapshot/catalog hashes, contemporary
+2. Full live audit (conform or only reviewed exceptions) bound to exact snapshot/catalog hashes, contemporary
    evidence and the same Romanian transit day.
 3. For removals, a later independent complete capture confirming deleted edges;
    reused cached evidence is rejected. Initial or >20% edge changes require

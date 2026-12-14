@@ -1,5 +1,9 @@
 # Lessons Learned
 
+**2026-12-14 — Empty evidence:** A successful HTTP status alone does not establish an empty HTTP 200. Check status and byte length separately; timestamp negative observations without storing them as successful protobuf checkpoints.
+
+**2026-12-14 — Audit counts:** Count unique API stops, not issue rows. At 6207 registered IDs 796/798 and unregistered 907/909 share display labels 429/476 across opposite directions. A label match alone cannot establish service identity.
+
 **2026-12-14 — Offline viewport parity:** Startup frames the selected station once. GPS timing can change the initial zoom between navigations. Use the same initial position and verify the actual cached tile URLs on each navigation, not just whichever tile loaded first.
 
 **2026-12-14 — Vehicle headings:** Each selected direction has its own origin-to-terminal path. Project onto that path, not the combined overlay. A single GPS sample cannot resolve overlapping opposite legs. Rotate the decorative child only; map engines own the marker transform.

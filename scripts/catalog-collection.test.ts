@@ -196,6 +196,10 @@ describe('collector retries, pacing and failures', () => {
   expect(sleep.mock.calls.map(([delay]) => delay)).toEqual([500]);
   expect(collector.evidence.size).toBe(0);
  });
+ it('does not classify a 204 as a reviewed empty HTTP 200', async () => {
+  const { collector } = await setup(async () => new Response(null, { status: 204 }));
+  await expect(collector.get(path)).rejects.toMatchObject({ code: 'http' });
+ });
  it('treats HTTP 200 with no bytes as inconclusive, not success', async () => {
   const { collector } = await setup(async () => new Response(null));
   await expect(collector.get(path)).rejects.toMatchObject({ code: 'empty' });
