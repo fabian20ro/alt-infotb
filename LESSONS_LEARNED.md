@@ -39,6 +39,8 @@ move it to the Archive section at the bottom with a date and reason.
 
 ## Architecture & Design Decisions
 
+**[2026-12-15]** For host-installed Playwright browsers, check download URLs, not just the exit code: `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu26.04-x64 npx playwright install --dry-run chromium` exited 0 without a download URL on 1.58.2. Pin a supported runner or use the version-matched container.
+
 **[2026-02-14]** STB API returns protobuf, not JSON — The `info.stb.ro` API endpoint returns Protocol Buffers binary despite sending an `Accept: application/json` header. A custom ~100-line decoder (`proto.ts`) handles this. No protobuf library is needed since the schema is small and stable.
 
 **[2026-02-15]** Server-side proxy is required — The STB API requires custom headers (`User-Info`, `App-Id`, `Lang`, etc.) that CORS blocks from browsers. A proxy injects these headers server-side. Vite plugin for dev (`/stb-api/*`), Cloudflare Worker for production.

@@ -29,7 +29,8 @@ concurrency:
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 has no Chromium download for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 210
     env:
       STB_CATALOG_PROXY: ${{ vars.STB_CATALOG_PROXY || 'https://alt-stb-proxy.fabian20ro.workers.dev' }}
