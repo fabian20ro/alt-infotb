@@ -1153,3 +1153,7 @@ Each entry should follow this structure:
 - 2026-12-14 — PR #78 blocked by job 151280648903. Trace: desktop PWA cached zoom 15 before going offline; reload requested zoom 16, failed map-cache.spec.ts:102. Squash enabled, mergeable, CodeQL green. Diagnosis only.
 - 2026-12-14 — Delaying GPS on the controlled reload reproduced zero z16 tiles at cutoff. Fixed first GPS delivery in this test only and compare the entire loaded, cached z16 grid across reload and cold offline tab. 6/6 desktop/mobile repetitions passed.
 - 2026-12-14 — Synced #77 with main after #78. Preserved catalog, heading and offline-test entries in both journals. No source conflicts.
+- 2026-12-14 — #77 merged as 8555feb4. Pages and CodeQL passed, homepage and proxy HTTP 200. Scheduled audit 49368629811 skipped full validation; publication remains disabled.
+- 2026-12-15 — Dispatched catalog audit 49414043240 with validate_only=true, publish=false. Confirmed in progress on main 8555feb4.
+- 2026-12-15 — Audit 49414043240 passed 1368 tests but Playwright rejected ubuntu26.04-x64 during Chromium installation, before browser tests. No publication.
+- 2026-12-15 — Pinned the catalog audit to Ubuntu 24.04. Deploy and PMTiles browser jobs already use the Playwright Noble image.
