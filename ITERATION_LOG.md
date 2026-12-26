@@ -1157,3 +1157,4 @@ Each entry should follow this structure:
 - 2026-12-15 — Dispatched catalog audit 49414043240 with validate_only=true, publish=false. Confirmed in progress on main 8555feb4.
 - 2026-12-15 — Audit 49414043240 passed 1368 tests but Playwright rejected ubuntu26.04-x64 during Chromium installation, before browser tests. No publication.
 - 2026-12-15 — Pinned the catalog audit to Ubuntu 24.04. Deploy and PMTiles browser jobs already use the Playwright Noble image.
+- 2026-12-26 — Synced Vite PRs #80 and #81. Reproduced stale Vite 8.4.4 lock after Playwright teardown with default kill and SIGTERM; SIGINT left zero lock files. Applied to both dev suites and repeated preview runs.

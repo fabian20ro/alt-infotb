@@ -28,6 +28,8 @@ export default defineConfig({
 		}
 	],
 	webServer: {
+		// Let Vite release its project lock before the next browser suite starts.
+		gracefulShutdown: { signal: 'SIGINT', timeout: 5000 },
 		command: 'npm run dev -- --mode test',
 		env: { VITE_CARTO_API_KEY: 'map-interaction-test-key' },
 		url: 'http://localhost:5173',

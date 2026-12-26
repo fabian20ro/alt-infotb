@@ -26,6 +26,7 @@ export default defineConfig({
 		{ name: 'PWA Mobile Chrome', use: { ...devices['Pixel 5'] } }
 	],
 	webServer: {
+		gracefulShutdown: { signal: 'SIGINT', timeout: 5000 },
 		command: 'npm run preview -- --host localhost --port 4173 --strictPort',
 		url: 'http://localhost:4173/alt-infotb/',
 		reuseExistingServer: false
