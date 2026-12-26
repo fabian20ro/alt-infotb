@@ -47,7 +47,7 @@
 		"svelte": "^5.55.9",
 		"svelte-check": "^4.4.0",
 		"typescript": "^6.0.0",
-		"vite": "^8.3.5",
+		"vite": "^8.4.4",
 		"@unplugin-pwa/core": "0.0.10",
 		"vitest": "^4.1.12",
 		"workbox-core": "^7.4.1",
